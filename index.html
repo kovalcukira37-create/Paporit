@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Папороть та її фрактал — Ігор Ковальчук</title>
+
+  <style>
+    :root {
+      --bg: #0b1929;
+      --card: #10243a;
+      --border: #1e3b5c;
+      --text: #eaf6ec;
+      --muted: #9eb8c9;
+      --accent: #7edc86;
+      --accent-dark: #2f7a44;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px 16px 48px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      color: var(--bg);
+      background: var(--accent);
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .canvas-wrap {
+      display: flex;
+      justify-content: center;
+      background: #10243a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      display: block;
+    }
+
+    .control {
+      margin-bottom: 14px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      margin-bottom: 4px;
+    }
+
+    .control-label span {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      opacity: 0.92;
+    }
+
+    .steps {
+      padding-left: 20px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .steps code,
+    p code {
+      background: rgba(126, 220, 134, 0.14);
+      color: var(--accent);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.92em;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    pre {
+      background: #091522;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: #dff5e3;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <header>
+      <div class="badge">Python 3 · ЄPython · turtle &amp; math</div>
+
+      <h1>Папороть та її фрактал</h1>
+
+      <p class="subtitle">
+        Автор: <strong>Ігор Ковальчук</strong> ·
+        Тема: рекурсія та фрактальна геометрія в природі
+      </p>
+    </header>
+
+    <div class="grid-main">
+
+      <section class="card">
+        <h2>Інтерактивний фрактал</h2>
+
+        <div class="canvas-wrap">
+          <canvas id="fernCanvas" width="520" height="520"></canvas>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Параметри алгоритму</h2>
+
+        <div class="control">
+          <div class="control-label">
+            <label for="length">Початкова довжина</label>
+            <span id="lengthVal">112</span>
+          </div>
+
+          <input id="length" type="range" min="50" max="160" value="112" />
+        </div>
+
+        <div class="control">
+          <div class="control-label">
+            <label for="angle">Кут нахилу основи (°)</label>
+            <span id="angleVal">83°</span>
+          </div>
+
+          <input id="angle" type="range" min="50" max="120" value="83" />
+        </div>
+
+        <div class="control">
+          <div class="control-label">
+            <label for="depth">Глибина рекурсії</label>
+            <span id="depthVal">6</span>
+          </div>
+
+          <input id="depth" type="range" min="1" max="8" value="6" />
+        </div>
+
+        <div class="control">
+          <div class="control-label">
+            <label for="sideAngle">Кут бічних гілок (°)</label>
+            <span id="sideAngleVal">49°</span>
+          </div>
+
+          <input id="sideAngle" type="range" min="15" max="80" value="49" />
+        </div>
+
+        <button class="btn" id="resetBtn" type="button">
+          Скинути до початкових
+        </button>
+      </section>
+
+    </div>
+
+    <section class="card">
+      <h2>Як працює програма</h2>
+
+      <ol class="steps">
+        <li>
+          Функція <code>draw_segment</code> переміщує перо в точку
+          <code>(x1, y1)</code>, задає колір із кортежу
+          <code>LEAF_COLORS</code> та товщину <code>depth</code>
+          і проводить відрізок до <code>(x2, y2)</code>.
+        </li>
+
+        <li>
+          Умова <code>if depth == 0: return</code> зупиняє рекурсію,
+          коли досягнуто найдрібнішого рівня гілок.
+        </li>
+
+        <li>
+          Кут переводиться в радіани через <code>radians(angle)</code>,
+          а зміщення рахується за формулами
+          <code>dx = length * cos(rad)</code> та
+          <code>dy = length * sin(rad)</code>.
+        </li>
+
+        <li>
+          З кінця відрізка виростає продовження
+          (<code>length * 0.73</code>, кут <code>angle + 5°</code>),
+          а з точки на <code>65%</code> довжини — дві бічні гілки
+          (<code>length * 0.62</code>, кути
+          <code>angle - 49°</code> і <code>angle + 49°</code>).
+        </li>
+      </ol>
+    </section>
+
+    <section class="card">
+
+      <div class="code-header">
+        <h2 style="margin-bottom: 0;">Повний код Python</h2>
+
+        <button class="btn" id="copyBtn" type="button">
+          Копіювати код
+        </button>
+      </div>
+
+      <pre><code id="pythonCode">import turtle
+from math import cos, sin, radians
+
+screen = turtle.Screen()
+screen.setup(520, 520)
+screen.bgcolor("#10243a")
+screen.title("Папороть")
+
+pen = turtle.Turtle()
+pen.hideturtle()
+pen.speed(0)
+screen.tracer(0)
+
+LEAF_COLORS = (
+    "#b8f5a8",
+    "#9ce998",
+    "#7edc86",
+    "#5ec26e",
+    "#449e58",
+    "#2f7a44",
+)
+
+
+def draw_segment(x1, y1, x2, y2, color, width):
+    pen.penup()
+    pen.goto(x1, y1)
+    pen.pencolor(color)
+    pen.pensize(width)
+    pen.pendown()
+    pen.goto(x2, y2)
+
+
+def draw_fern(x, y, length, angle, depth):
+    if depth == 0:
+        return
+
+    rad = radians(angle)
+    dx = length * cos(rad)
+    dy = length * sin(rad)
+
+    end_x = x + dx
+    end_y = y + dy
+
+    color = LEAF_COLORS[min(depth - 1, len(LEAF_COLORS) - 1)]
+
+    draw_segment(x, y, end_x, end_y, color, depth)
+
+    mid_x = x + dx * 0.65
+    mid_y = y + dy * 0.65
+
+    draw_fern(end_x, end_y, length * 0.73, angle + 5, depth - 1)
+    draw_fern(mid_x, mid_y, length * 0.62, angle - 49, depth - 1)
+    draw_fern(mid_x, mid_y, length * 0.62, angle + 49, depth - 1)
+
+
+draw_fern(-30, -190, 112, 83, 6)
+
+screen.update()
+turtle.done()</code></pre>
+
+    </section>
+
+    <footer>
+      Учнівський проєкт · Папороть та її фрактал
+    </footer>
+
+  </div>
+
+  <script>
+    const canvas = document.getElementById("fernCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const LEAF_COLORS = [
+      "#b8f5a8",
+      "#9ce998",
+      "#7edc86",
+      "#5ec26e",
+      "#449e58",
+      "#2f7a44"
+    ];
+
+    const lengthInput = document.getElementById("length");
+    const angleInput = document.getElementById("angle");
+    const depthInput = document.getElementById("depth");
+    const sideAngleInput = document.getElementById("sideAngle");
+
+    const lengthVal = document.getElementById("lengthVal");
+    const angleVal = document.getElementById("angleVal");
+    const depthVal = document.getElementById("depthVal");
+    const sideAngleVal = document.getElementById("sideAngleVal");
+
+
+    function toCanvasX(x) {
+      return canvas.width / 2 + x;
+    }
+
+
+    function toCanvasY(y) {
+      return canvas.height / 2 - y;
+    }
+
+
+    function drawSegment(x1, y1, x2, y2, color, width) {
+      ctx.beginPath();
+
+      ctx.moveTo(toCanvasX(x1), toCanvasY(y1));
+      ctx.lineTo(toCanvasX(x2), toCanvasY(y2));
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+
+      ctx.stroke();
+    }
+
+
+    function drawFern(x, y, length, angle, depth, sideAngle) {
+      if (depth === 0) return;
+
+      const rad = (angle * Math.PI) / 180;
+
+      const dx = length * Math.cos(rad);
+      const dy = length * Math.sin(rad);
+
+      const endX = x + dx;
+      const endY = y + dy;
+
+      const color = LEAF_COLORS[
+        Math.min(depth - 1, LEAF_COLORS.length - 1)
+      ];
+
+      drawSegment(x, y, endX, endY, color, depth);
+
+      const midX = x + dx * 0.65;
+      const midY = y + dy * 0.65;
+
+      drawFern(
+        endX,
+        endY,
+        length * 0.73,
+        angle + 5,
+        depth - 1,
+        sideAngle
+      );
+
+      drawFern(
+        midX,
+        midY,
+        length * 0.62,
+        angle - sideAngle,
+        depth - 1,
+        sideAngle
+      );
+
+      drawFern(
+        midX,
+        midY,
+        length * 0.62,
+        angle + sideAngle,
+        depth - 1,
+        sideAngle
+      );
+    }
+
+
+    function render() {
+      const length = Number(lengthInput.value);
+      const angle = Number(angleInput.value);
+      const depth = Number(depthInput.value);
+      const sideAngle = Number(sideAngleInput.value);
+
+      lengthVal.textContent = length;
+      angleVal.textContent = `${angle}°`;
+      depthVal.textContent = depth;
+      sideAngleVal.textContent = `${sideAngle}°`;
+
+      ctx.fillStyle = "#10243a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      drawFern(-30, -190, length, angle, depth, sideAngle);
+    }
+
+
+    // Оновлення фрактала при зміні повзунків
+
+    [
+      lengthInput,
+      angleInput,
+      depthInput,
+      sideAngleInput
+    ].forEach((el) => {
+      el.addEventListener("input", render);
+    });
+
+
+    // Скидання параметрів
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      lengthInput.value = 112;
+      angleInput.value = 83;
+      depthInput.value = 6;
+      sideAngleInput.value = 49;
+
+      render();
+    });
+
+
+    // Копіювання Python-коду
+
+    document.getElementById("copyBtn").addEventListener("click", async (e) => {
+      const code = document.getElementById("pythonCode").textContent;
+      const btn = e.currentTarget;
+
+      try {
+        await navigator.clipboard.writeText(code);
+
+        btn.textContent = "Скопійовано!";
+
+        setTimeout(() => {
+          btn.textContent = "Копіювати код";
+        }, 1600);
+
+      } catch (error) {
+        btn.textContent = "Помилка копіювання";
+
+        setTimeout(() => {
+          btn.textContent = "Копіювати код";
+        }, 1600);
+
+        console.error("Помилка копіювання:", error);
+      }
+    });
+
+
+    // Перший запуск
+
+    render();
+
+  </script>
+</body>
+</html>
